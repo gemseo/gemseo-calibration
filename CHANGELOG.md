@@ -63,6 +63,12 @@ and this project adheres to
   and samples the disciplines with an
   [EvaluationScenario][gemseo.scenario.evaluation.EvaluationScenario]
   instead of an `MDOScenario`.
+- [BaseCalibrationMetric][gemseo_calibration.metrics.base_calibration_metric.BaseCalibrationMetric]
+  derives from
+  [ArrayFunction][gemseo.core.function.array_function.ArrayFunction]
+  instead of `MDOFunction`,
+  and its `f_type` argument is an
+  [ArrayFunction.FunctionType][gemseo.core.function.array_function.ArrayFunction.FunctionType].
 - `DataVersusModelSettings` is renamed
   [DataVersusModel_Settings][gemseo_calibration.post.data_versus_model.settings.DataVersusModel_Settings].
 - [MultipleScatter][gemseo_calibration.post.multiple_scatter.MultipleScatter]
