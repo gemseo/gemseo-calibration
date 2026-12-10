@@ -683,8 +683,8 @@ wheels = [
 
 [[package]]
 name = "gemseo"
-version = "6.3.4.dev1262+g64eed1eb1"
-source = { git = "https://gitlab.com/gemseo/dev/gemseo.git?branch=develop#64eed1eb158964eb2f9f72fa55cb078c06338f78" }
+version = "7.0.0rc0"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "docstring-inheritance" },
     { name = "fastjsonschema" },
@@ -708,6 +708,10 @@ dependencies = [
     { name = "tqdm" },
     { name = "xdsmjs" },
     { name = "xxhash" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ac/02/9887a61f339cdd96b9feec3c2fa3ef8aba8a0cecd5f42f59989122ffe5a7/gemseo-7.0.0rc0.tar.gz", hash = "sha256:421c6e287a925ef3bb65107e925a0ed09d0115a3abe7381a1c0eea5cf5689746", size = 38626809, upload-time = "2026-10-24T10:33:00.605Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/bd/b1/69f5351146aa4459d67562a0529bd59633d4512d63d9b6499a1a27978656/gemseo-7.0.0rc0-py3-none-any.whl", hash = "sha256:e80dd01baa656b48fa30f27039592522c4839d411061a861220531e14d9f2ff4", size = 2563620, upload-time = "2026-10-24T10:32:56.318Z" },
 ]
 
 [package.optional-dependencies]
@@ -786,7 +790,7 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "gemseo", extras = ["all"], git = "https://gitlab.com/gemseo/dev/gemseo.git?branch=develop" },
+    { name = "gemseo", extras = ["all"], specifier = ">=7.0.0rc0,<8" },
     { name = "matplotlib" },
     { name = "numpy" },
 ]
