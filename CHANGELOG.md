@@ -55,6 +55,13 @@ and this project adheres to
   take the post-processing settings as a settings model,
   e.g. `scenario.post_process(DataVersusModel_Settings(output="y"))`
   instead of `scenario.post_process(post_name="DataVersusModel", output="y")`.
+- [Calibrator][gemseo_calibration.calibrator.Calibrator]
+  derives from
+  [EvaluationScenarioAdapter][gemseo.scenario.adapter.evaluation.EvaluationScenarioAdapter]
+  instead of `MDOScenarioAdapter`
+  and samples the disciplines with an
+  [EvaluationScenario][gemseo.scenario.evaluation.EvaluationScenario]
+  instead of an `MDOScenario`.
 - `DataVersusModelSettings` is renamed
   [DataVersusModel_Settings][gemseo_calibration.post.data_versus_model.settings.DataVersusModel_Settings].
 - [MultipleScatter][gemseo_calibration.post.multiple_scatter.MultipleScatter]

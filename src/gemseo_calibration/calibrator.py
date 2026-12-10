@@ -23,8 +23,8 @@ from typing import Any
 from gemseo.core.grammar.json import JSONGrammar
 from gemseo.discipline import Discipline
 from gemseo.doe import CustomDOE_Settings
-from gemseo.scenario import MDOScenario
-from gemseo.scenario import MDOScenarioAdapter
+from gemseo.scenario import EvaluationScenario
+from gemseo.scenario import EvaluationScenarioAdapter
 from gemseo.space import DesignSpace
 from numpy import array
 from numpy import hstack
@@ -42,7 +42,7 @@ if TYPE_CHECKING:
     from gemseo_calibration.metrics.base_calibration_metric import DataType
 
 
-class Calibrator(MDOScenarioAdapter):
+class Calibrator(EvaluationScenarioAdapter):
     """A discipline with parameters calibrated from reference input-output data.
 
     When it is executed from parameters values, it computes the calibration metric with
@@ -93,11 +93,10 @@ class Calibrator(MDOScenarioAdapter):
         for input_name in input_names:
             input_space.add_variable(input_name)
 
-        doe_scenario = MDOScenario(
+        doe_scenario = EvaluationScenario(
             disciplines, input_space, formulation_settings=formulation_settings
         )
-        doe_scenario.add_objective(metric_settings_models[0].output_name)
-        function_names = [metric_settings_models[0].output_name]
+        function_names = []
         for metric_settings_model in metric_settings_models:
             for name in (
                 metric_settings_model.output_name,
@@ -110,7 +109,13 @@ class Calibrator(MDOScenarioAdapter):
         self.__names_to_metrics = {}
         self.__metrics = []
         self.objective_name, output_names = self._add_metric(metric_settings_models)
-        super().__init__(doe_scenario, parameter_names, output_names, name="Calibrator")
+        super().__init__(
+            doe_scenario,
+            parameter_names,
+            output_names,
+            name="Calibrator",
+            scenario_log_level=logging.WARNING,
+        )
         self.__update_output_grammar()
         self.__reference_data = {}
 
@@ -156,8 +161,7 @@ class Calibrator(MDOScenarioAdapter):
         self.scenario.set_algorithm(
             CustomDOE_Settings(
                 samples=hstack([
-                    reference_data[name]
-                    for name in self.scenario.get_optim_variable_names()
+                    reference_data[name] for name in self.scenario.input_space.variables
                 ])
             )
         )
@@ -176,11 +180,7 @@ class Calibrator(MDOScenarioAdapter):
             )
             raise ValueError(msg)
 
-        root_logger = logging.getLogger()
-        saved_level = root_logger.level
-        root_logger.setLevel(logging.WARNING)
         super()._execute()
-        root_logger.setLevel(saved_level)
 
     def _post_run(self) -> None:
         model_dataset = self.scenario.to_dataset().to_dict_of_arrays(False)

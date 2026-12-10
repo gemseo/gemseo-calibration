@@ -105,7 +105,7 @@ def test_init_list(
     scenario = CalibrationScenario(disciplines, inputs, outputs, calibration_space)
     scenario.add_constraint(constraints)
     assert list(scenario.calibrator.scenario.input_space.variables) == ["x"]
-    assert scenario.calibrator.scenario.formulation.problem.objective.name == "y"
+    assert scenario.calibrator.scenario.formulation.problem.function_names == ["y", "z"]
 
 
 def test_calibration_adapter(calibration_scenario):
