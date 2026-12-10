@@ -122,3 +122,13 @@ def test_execute_after_new_reference_data(adapter, reference_data):
     })
     adapter.execute({"a": array([0.25])})
     assert adapter.io.output_data["MetricObj[y]"][0] == 0.25
+
+
+def test_execute_after_add_metric(adapter, reference_data):
+    """Check that a metric added after an execution is computed at the next one."""
+    adapter.set_reference_data(reference_data)
+    adapter.execute()
+    adapter.add_metric(CalibrationMetricSettings(output_name="z", metric_name="MSE"))
+    adapter.execute()
+    # At b=0.5, z=[0.25, 0.5] while the reference is [-1, -2].
+    assert adapter.io.output_data["MSE[z]"][0] == pytest.approx(3.90625)
