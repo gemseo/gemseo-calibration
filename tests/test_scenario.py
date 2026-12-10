@@ -180,6 +180,24 @@ def test_add_constraint_after_set_reference_data(
     assert scenario.calibrator.io.output_data["MSE[z]"][0] == pytest.approx(3.90625)
 
 
+def test_add_constraint_on_output_missing_from_reference_data(
+    metric_factory, discipline, calibration_space, reference_data
+):
+    """Check a constraint on an output missing from the current reference data."""
+    scenario = CalibrationScenario(
+        discipline,
+        "x",
+        CalibrationMetricSettings(output_name="y", metric_name="MSE"),
+        calibration_space,
+    )
+    scenario.set_reference_data({"x": reference_data["x"], "y": reference_data["y"]})
+    scenario.add_constraint(
+        CalibrationMetricSettings(output_name="z", metric_name="MSE")
+    )
+    scenario.execute(NLOPT_COBYLA_Settings(max_iter=1), reference_data=reference_data)
+    assert scenario.calibrator.io.output_data["MSE[z]"][0] == pytest.approx(3.90625)
+
+
 def test_execute_without_reference_data(calibration_scenario, snapshot):
     """Check that executing without reference data raises an error."""
     with assert_exception(ValueError, snapshot):

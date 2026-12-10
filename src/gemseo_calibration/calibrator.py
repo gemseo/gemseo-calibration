@@ -109,6 +109,7 @@ class Calibrator(EvaluationScenarioAdapter):
         )
         self.__update_output_grammar()
         self.__reference_data = {}
+        self.__has_new_metrics = False
 
     @staticmethod
     def __to_iterable(obj: Any, cls: type) -> Iterable[Any]:
@@ -176,6 +177,8 @@ class Calibrator(EvaluationScenarioAdapter):
         for metric in self.__metrics:
             metric.set_reference_data(self.__reference_data)
 
+        self.__has_new_metrics = False
+
         # The cached metric values were computed from the former reference data.
         if self.cache is not None:
             self.cache.clear()
@@ -191,6 +194,9 @@ class Calibrator(EvaluationScenarioAdapter):
                 "call set_reference_data() before executing the calibrator."
             )
             raise ValueError(msg)
+
+        if self.__has_new_metrics:
+            self.set_reference_data(self.__reference_data)
 
         super()._execute()
 
@@ -305,9 +311,10 @@ class Calibrator(EvaluationScenarioAdapter):
         self.__add_observables(self.scenario, metric_settings_models)
         return_values = self._add_metric(metric_settings_models)
         self.__update_output_grammar()
-        if len(self.__reference_data):
-            # Pass the reference data to the new metrics and clear the cache.
-            self.set_reference_data(self.__reference_data)
+        # The new metrics will receive the reference data at the next execution.
+        self.__has_new_metrics = True
+        if self.cache is not None:
+            self.cache.clear()
 
         return return_values
 
