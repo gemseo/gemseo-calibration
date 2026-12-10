@@ -17,6 +17,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import matplotlib
 import pytest
 from gemseo.discipline import AnalyticDiscipline
 from gemseo.util.testing.pytest_conftest import *  # noqa: F403
@@ -27,6 +28,9 @@ from gemseo_calibration.post.factory import CalibrationPostFactory
 
 if TYPE_CHECKING:
     from numpy import ndarray
+
+# Use a non-interactive backend so that no test opens a figure window.
+matplotlib.use("Agg")
 
 DATA = Path(__file__).parent / "data"
 
