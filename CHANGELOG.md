@@ -30,6 +30,7 @@ and this project adheres to
 
 ### Added
 
+- Support for Python 3.14.
 - [CalibrationScenario.set_reference_data][gemseo_calibration.scenario.CalibrationScenario.set_reference_data]
   sets the reference data used for the calibration.
 - [MultipleScatter_Settings][gemseo_calibration.post.multiple_scatter_settings.MultipleScatter_Settings]
@@ -73,6 +74,13 @@ and this project adheres to
 ### Removed
 
 - Support for Python 3.10.
+
+### Fixed
+
+- [Calibrator.set_reference_data][gemseo_calibration.calibrator.Calibrator.set_reference_data]
+  clears the cache of the calibrator,
+  so that executing it again with the same parameter values
+  computes the calibration metrics from the new reference data.
 
 ## Version 4.0.1 (October 2025)
 

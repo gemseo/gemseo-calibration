@@ -111,3 +111,14 @@ def test_execute_without_reference_data(adapter, snapshot):
     """Check that executing the Calibrator without reference data raises an error."""
     with assert_exception(ValueError, snapshot):
         adapter.execute()
+
+
+def test_execute_after_new_reference_data(adapter, reference_data):
+    """Check that new reference data invalidate the cached metric values."""
+    adapter.set_reference_data(reference_data)
+    adapter.execute({"a": array([0.25])})
+    adapter.set_reference_data({
+        name: 2 * value for name, value in reference_data.items()
+    })
+    adapter.execute({"a": array([0.25])})
+    assert adapter.io.output_data["MetricObj[y]"][0] == 0.25

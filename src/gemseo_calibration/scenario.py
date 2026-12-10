@@ -165,7 +165,7 @@ class CalibrationScenario(MDOScenario):
         Raises:
             ValueError: When the reference data are not set.
         """  # noqa: D205, D212
-        if not self.calibrator.reference_data:
+        if not len(self.calibrator.reference_data):
             msg = (
                 "The reference data are missing; "
                 "pass them to execute() with the reference_data argument "

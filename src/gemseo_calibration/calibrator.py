@@ -176,12 +176,16 @@ class Calibrator(EvaluationScenarioAdapter):
         for metric in self.__metrics:
             metric.set_reference_data(self.__reference_data)
 
+        # The cached metric values were computed from the former reference data.
+        if self.cache is not None:
+            self.cache.clear()
+
     def _execute(self) -> None:
         """
         Raises:
             ValueError: When the reference data are not set.
         """  # noqa: D205, D212
-        if not self.__reference_data:
+        if not len(self.__reference_data):
             msg = (
                 "The reference data are missing; "
                 "call set_reference_data() before executing the calibrator."
