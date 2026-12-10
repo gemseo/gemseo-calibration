@@ -24,6 +24,7 @@ from gemseo.optimization import NLOPT_COBYLA_Settings
 from gemseo.post import OptHistoryView
 from gemseo.post import OptHistoryView_Settings
 from gemseo.space import DesignSpace
+from gemseo.util.testing.helper import assert_exception
 from numpy import array
 
 from gemseo_calibration.calibrator import Calibrator
@@ -126,19 +127,13 @@ def test_constraint(calibration_scenario):
     assert str(constraints[0]) == "0.5*MetricCstr[y]+0.5*MetricCstr[z](a, b) <= 0.05"
 
 
-@pytest.mark.parametrize("use_set_reference_data", [False, True])
-def test_execute(calibration_scenario, reference_data, use_set_reference_data):
-    """Test that the reference data are correctly passed during the execution.
+def _check_calibration(calibration_scenario, reference_data) -> None:
+    """Check the calibration scenario after its execution.
 
-    They are passed either to execute() or to set_reference_data() beforehand.
+    Args:
+        calibration_scenario: The executed calibration scenario.
+        reference_data: The reference data used for the calibration.
     """
-    settings = NLOPT_COBYLA_Settings(max_iter=10)
-    if use_set_reference_data:
-        calibration_scenario.set_reference_data(reference_data)
-        calibration_scenario.execute(settings)
-    else:
-        calibration_scenario.execute(settings, reference_data=reference_data)
-
     assert calibration_scenario.calibrator.reference_data is reference_data
     assert calibration_scenario.prior_parameters == {
         "a": array([0.5]),
@@ -149,6 +144,27 @@ def test_execute(calibration_scenario, reference_data, use_set_reference_data):
         != calibration_scenario.prior_parameters
     )
     assert set(calibration_scenario.posterior_parameters.keys()) == {"a", "b"}
+
+
+def test_execute_with_reference_data(calibration_scenario, reference_data):
+    """Check the execution with the reference data passed to execute()."""
+    calibration_scenario.execute(
+        NLOPT_COBYLA_Settings(max_iter=10), reference_data=reference_data
+    )
+    _check_calibration(calibration_scenario, reference_data)
+
+
+def test_execute_after_set_reference_data(calibration_scenario, reference_data):
+    """Check the execution with the reference data set beforehand."""
+    calibration_scenario.set_reference_data(reference_data)
+    calibration_scenario.execute(NLOPT_COBYLA_Settings(max_iter=10))
+    _check_calibration(calibration_scenario, reference_data)
+
+
+def test_execute_without_reference_data(calibration_scenario, snapshot):
+    """Check that executing without reference data raises an error."""
+    with assert_exception(ValueError, snapshot):
+        calibration_scenario.execute(NLOPT_COBYLA_Settings(max_iter=10))
 
 
 def test_posts(calibration_scenario):

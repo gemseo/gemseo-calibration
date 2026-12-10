@@ -162,6 +162,18 @@ class CalibrationScenario(MDOScenario):
         return super().execute(algorithm_settings=algorithm_settings)
 
     def _execute(self) -> None:
+        """
+        Raises:
+            ValueError: When the reference data are not set.
+        """  # noqa: D205, D212
+        if not self.__reference_data:
+            msg = (
+                "The reference data are missing; "
+                "pass them to execute() with the reference_data argument "
+                "or call set_reference_data() beforehand."
+            )
+            raise ValueError(msg)
+
         self.calibrator.set_reference_data(self.__reference_data)
         self.calibrator.execute()
         self.prior_model_data = self.calibrator.scenario.to_dataset().to_dict_of_arrays(

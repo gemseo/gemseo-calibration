@@ -165,6 +165,17 @@ class Calibrator(MDOScenarioAdapter):
             metric.set_reference_data(self.__reference_data)
 
     def _execute(self) -> None:
+        """
+        Raises:
+            ValueError: When the reference data are not set.
+        """  # noqa: D205, D212
+        if not self.__reference_data:
+            msg = (
+                "The reference data are missing; "
+                "call set_reference_data() before executing the calibrator."
+            )
+            raise ValueError(msg)
+
         root_logger = logging.getLogger()
         saved_level = root_logger.level
         root_logger.setLevel(logging.WARNING)

@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import pytest
+from gemseo.util.testing.helper import assert_exception
 from numpy import array
 from numpy.testing import assert_equal
 
@@ -104,3 +105,9 @@ def test_execute(adapter, reference_data):
     adapter.execute({"a": array([0.75])})
     assert adapter.io.output_data["MetricObj[y]"][0] == 0.375
     assert adapter.io.output_data[CSTR_NAME][0] == 0.75
+
+
+def test_execute_without_reference_data(adapter, snapshot):
+    """Check that executing the Calibrator without reference data raises an error."""
+    with assert_exception(ValueError, snapshot):
+        adapter.execute()
