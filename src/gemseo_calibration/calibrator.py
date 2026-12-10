@@ -96,16 +96,7 @@ class Calibrator(EvaluationScenarioAdapter):
         doe_scenario = EvaluationScenario(
             disciplines, input_space, formulation_settings=formulation_settings
         )
-        function_names = []
-        for metric_settings_model in metric_settings_models:
-            for name in (
-                metric_settings_model.output_name,
-                metric_settings_model.mesh_name,
-            ):
-                if name and name not in function_names:
-                    doe_scenario.add_observable(name)
-                    function_names.append(name)
-
+        self.__add_observables(doe_scenario, metric_settings_models)
         self.__names_to_metrics = {}
         self.__metrics = []
         self.objective_name, output_names = self._add_metric(metric_settings_models)
@@ -134,8 +125,26 @@ class Calibrator(EvaluationScenarioAdapter):
             return [obj]
         return obj
 
-    def _reset_problem(self) -> None:
-        self.scenario.formulation.problem.reset()
+    @staticmethod
+    def __add_observables(
+        scenario: EvaluationScenario,
+        metric_settings_models: Iterable[CalibrationMetricSettings],
+    ) -> None:
+        """Add the outputs and meshes of the metrics as observables of a scenario.
+
+        Args:
+            scenario: The scenario.
+            metric_settings_models: The calibration settings.
+        """
+        function_names = scenario.formulation.problem.function_names
+        for metric_settings_model in metric_settings_models:
+            for name in (
+                metric_settings_model.output_name,
+                metric_settings_model.mesh_name,
+            ):
+                if name and name not in function_names:
+                    scenario.add_observable(name)
+                    function_names.append(name)
 
     def __update_output_grammar(self) -> None:
         """Redefine the output grammar from the names of the output metrics.
@@ -153,16 +162,15 @@ class Calibrator(EvaluationScenarioAdapter):
             reference_data: The reference data with which to compare the discipline.
         """
         self.__reference_data = reference_data
-        design_space = self.scenario.input_space
-        for name in tuple(design_space):
-            design_space.remove_variable(name)
-            design_space.add_variable(name, size=reference_data[name].shape[1])
+        input_space = self.scenario.input_space
+        input_names = tuple(input_space)
+        for name in input_names:
+            input_space.remove_variable(name)
+            input_space.add_variable(name, size=reference_data[name].shape[1])
 
         self.scenario.set_algorithm(
             CustomDOE_Settings(
-                samples=hstack([
-                    reference_data[name] for name in self.scenario.input_space.variables
-                ])
+                samples=hstack([reference_data[name] for name in input_names])
             )
         )
         for metric in self.__metrics:
@@ -290,20 +298,7 @@ class Calibrator(EvaluationScenarioAdapter):
             The name of the calibration metric applied to the outputs.
         """  # noqa: E501
         metric_settings_models = self.__to_metric_settings(metric_settings_models)
-        function_names = [
-            function_.name
-            for function_ in self.scenario.formulation.problem.functions
-            if function_ is not None
-        ]
-        for metric_settings_model in metric_settings_models:
-            for name in (
-                metric_settings_model.output_name,
-                metric_settings_model.mesh_name,
-            ):
-                if name and name not in function_names:
-                    self.scenario.add_observable(name)
-                    function_names.append(name)
-
+        self.__add_observables(self.scenario, metric_settings_models)
         return_values = self._add_metric(metric_settings_models)
         self.__update_output_grammar()
         return return_values

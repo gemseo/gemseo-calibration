@@ -116,7 +116,6 @@ class CalibrationScenario(MDOScenario):
         self.__posterior_parameters = {}
         self.prior_model_data = {}
         self.posterior_model_data = {}
-        self.__reference_data = {}
         calibrator = Calibrator(
             disciplines,
             input_names,
@@ -142,7 +141,7 @@ class CalibrationScenario(MDOScenario):
         Args:
             reference_data: The reference data.
         """
-        self.__reference_data = reference_data
+        self.calibrator.set_reference_data(reference_data)
 
     def execute(
         self,
@@ -166,7 +165,7 @@ class CalibrationScenario(MDOScenario):
         Raises:
             ValueError: When the reference data are not set.
         """  # noqa: D205, D212
-        if not self.__reference_data:
+        if not self.calibrator.reference_data:
             msg = (
                 "The reference data are missing; "
                 "pass them to execute() with the reference_data argument "
@@ -174,7 +173,6 @@ class CalibrationScenario(MDOScenario):
             )
             raise ValueError(msg)
 
-        self.calibrator.set_reference_data(self.__reference_data)
         self.calibrator.execute()
         self.prior_model_data = self.calibrator.scenario.to_dataset().to_dict_of_arrays(
             False
@@ -254,7 +252,7 @@ class CalibrationScenario(MDOScenario):
         )
 
     def post_process(self, settings: BasePostSettings) -> BasePost:  # noqa: D102
-        if settings.target_class_name in self.__calibration_post_factory.class_names:
+        if self.__calibration_post_factory.is_available(settings.target_class_name):
             return self.__calibration_post_factory.execute(
                 self.formulation.problem,
                 self.calibrator.reference_data,

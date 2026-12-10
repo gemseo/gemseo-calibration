@@ -19,6 +19,7 @@ from __future__ import annotations
 from gemseo.post.dataset.base_cartesian_settings import BaseCartesianDatasetPlotSettings
 from pydantic import Field
 from pydantic import NonNegativeInt  # noqa: TC002
+from pydantic import field_validator
 
 
 class MultipleScatter_Settings(BaseCartesianDatasetPlotSettings):  # noqa: N801
@@ -38,3 +39,18 @@ and the values are the components.
 If empty or if a name is missing,
 use the first component.""",
     )
+
+    @field_validator("y", mode="before")
+    @classmethod
+    def __validate_y(cls, y: str | list[str]) -> list[str]:
+        """Cast the names of the variables on the y-axis to a list.
+
+        Args:
+            y: The names of the variables on the y-axis.
+
+        Returns:
+            The names of the variables on the y-axis.
+        """
+        if isinstance(y, str):
+            return [y]
+        return y

@@ -58,9 +58,6 @@ class MultipleScatter(BaseDatasetPlot[MultipleScatter_Settings]):
         """  # noqa: D205, D212, D415
         settings = self.settings
         y = settings.y
-        if isinstance(y, str):
-            y = [y]
-
         y_comp = {name: settings.y_comp.get(name, 0) for name in y}
         reference = self.dataset.get_view(variable_names=settings.x).to_numpy()[
             :, settings.x_comp

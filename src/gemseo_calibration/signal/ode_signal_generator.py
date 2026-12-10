@@ -90,7 +90,7 @@ class ODESignalGenerator(BaseSignalGenerator):
         })
         ode_discipline.default_input_data.update(parameter_values)
         ode_discipline.execute()
-        data = ode_discipline.io.get_merged_data()
+        data = ode_discipline.io.output_data
         return Signal(
             evolution={name: data[name] for name in initial_state_values},
             final={name: data[f"final_{name}"] for name in initial_state_values},
