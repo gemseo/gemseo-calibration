@@ -19,8 +19,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from gemseo.post.dataset.plot._matplotlib.plot import MatplotlibPlot
-from matplotlib import colormaps
-from numpy import linspace
 
 from gemseo_calibration.post.multiple_scatter_settings import MultipleScatter_Settings
 
@@ -55,26 +53,31 @@ class MultipleScatter(MatplotlibPlot[MultipleScatter_Settings]):
         settings = self._settings
         fig, axes = self._get_figure_and_axes(fig, axes)
         axes.plot(bounds, bounds, color="gray", linestyle="--", marker="o")
-        n_items = len(y)
-        color = settings.color
-        color_map = colormaps[settings.colormap]
-        color = color or [color_map(c) for c in linspace(0, 1, n_items)]
-        if isinstance(color, str):
-            color = [color] * n_items
+        settings.set_colors(settings.color)
+        settings.set_linestyles(settings.linestyle or "")
+        settings.set_markers(settings.marker or "o")
         for index, name in enumerate(y):
             axes.plot(
                 reference,
                 self._common_dataset.get_view(variable_names=name).to_numpy()[
                     :, y_comp[name]
                 ],
-                color=color[index],
-                marker="o",
-                linestyle="",
+                color=settings.color[index],
+                marker=settings.marker[index],
+                linestyle=settings.linestyle[index],
                 label=settings.labels.get(name, name),
             )
+        if settings.xmin is not None or settings.xmax is not None:
+            axes.set_xlim(settings.xmin, settings.xmax)
+
+        if settings.ymin is not None or settings.ymax is not None:
+            axes.set_ylim(settings.ymin, settings.ymax)
+
         axes.grid(visible=settings.grid)
-        axes.set_xlabel(settings.xlabel)
-        axes.set_ylabel(settings.ylabel)
-        axes.set_title(settings.title)
-        axes.legend()
+        font_size = settings.font_size
+        axes.tick_params(labelsize=font_size)
+        axes.set_xlabel(settings.xlabel, fontsize=font_size)
+        axes.set_ylabel(settings.ylabel, fontsize=font_size)
+        axes.set_title(settings.title, fontsize=font_size * 1.2)
+        axes.legend(loc=settings.legend_location, fontsize=font_size)
         return [fig]

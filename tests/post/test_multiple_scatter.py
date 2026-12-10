@@ -45,42 +45,44 @@ def dataset() -> Dataset:
     )
 
 
-# The test parameters, mapping a test name to
-# the settings of MultipleScatter selecting the data and those styling the plot.
+# The test parameters, mapping a test name to the settings of MultipleScatter.
 TEST_PARAMETERS = {
-    "default": ({"x": "x", "y": "y1"}, {}),
-    "with_color": (
-        {"x": "x", "y": ["y1"]},
-        {"color": "red"},
+    "default": MultipleScatter_Settings(x="x", y="y1"),
+    "with_color": MultipleScatter_Settings(x="x", y=["y1"], color="red"),
+    "with_2_outputs": MultipleScatter_Settings(x="x", y=["y1", "y2"]),
+    "with_2_outputs_and_color": MultipleScatter_Settings(
+        x="x", y=["y1", "y2"], color="red"
     ),
-    "with_2_outputs": (
-        {"x": "x", "y": ["y1", "y2"]},
-        {},
+    "with_2_outputs_and_colors": MultipleScatter_Settings(
+        x="x", y=["y1", "y2"], color=["red", "blue"]
     ),
-    "with_2_outputs_and_color": (
-        {"x": "x", "y": ["y1", "y2"]},
-        {"color": "red"},
+    "with_2_outputs_components": MultipleScatter_Settings(
+        x="x", y=["y1", "y2"], y_comp={"y2": 1}
     ),
-    "with_2_outputs_and_colors": (
-        {"x": "x", "y": ["y1", "y2"]},
-        {"color": ["red", "blue"]},
-    ),
-    "with_2_outputs_components": (
-        {"x": "x", "y": ["y1", "y2"], "y_comp": {"y2": 1}},
-        {},
+    "with_style": MultipleScatter_Settings(
+        x="x",
+        y=["y1", "y2"],
+        xmin=-0.5,
+        xmax=1.5,
+        ymin=-0.5,
+        ymax=1.5,
+        marker=["s", "^"],
+        linestyle="-",
+        legend_location="upper left",
+        font_size=14,
     ),
 }
 
 
 @pytest.mark.parametrize(
-    ("options", "properties"),
+    "settings",
     TEST_PARAMETERS.values(),
     ids=TEST_PARAMETERS.keys(),
 )
 @pytest.mark.parametrize("fig_and_axes", [False, True])
-def test_plot(options, properties, dataset, fig_and_axes, snapshot_matplotlib):
+def test_plot(settings, dataset, fig_and_axes, snapshot_matplotlib):
     """Test images created by MultipleScatter._plot against references."""
-    plot = MultipleScatter(dataset, MultipleScatter_Settings(**options, **properties))
+    plot = MultipleScatter(dataset, settings.model_copy(deep=True))
     fig, axes = (
         (None, None)
         if not fig_and_axes
