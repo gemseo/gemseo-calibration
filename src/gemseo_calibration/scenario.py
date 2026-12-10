@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from gemseo.core.algorithm.base_driver_settings import BaseDriverSettings
     from gemseo.discipline import Discipline
     from gemseo.formulation.core.base_settings import BaseFormulationSettings
-    from gemseo.optimization import OptimizationResult
+    from gemseo.optimization.result import OptimizationResult
     from gemseo.post.core.base_post import BasePost
     from gemseo.post.core.base_post_settings import BasePostSettings
     from gemseo.space import DesignSpace

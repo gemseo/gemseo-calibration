@@ -24,8 +24,9 @@ from gemseo.post.factory import PostFactory
 from gemseo_calibration.post_processor import CalibrationPostProcessor
 
 if TYPE_CHECKING:
-    from gemseo.dataset import Dataset
     from gemseo.post.core.base_post_settings import BasePostSettings
+
+    from gemseo_calibration.metrics.base_calibration_metric import DataType
 
 
 class CalibrationPostFactory(PostFactory):
@@ -37,9 +38,9 @@ class CalibrationPostFactory(PostFactory):
     def execute(
         self,
         opt_problem: str | OptimizationProblem,
-        reference_data: Dataset,
-        prior_model_data: Dataset,
-        posterior_model_data: Dataset,
+        reference_data: DataType,
+        prior_model_data: DataType,
+        posterior_model_data: DataType,
         settings: BasePostSettings,
     ) -> CalibrationPostProcessor:
         """Compute the post-processing.
@@ -70,9 +71,9 @@ class CalibrationPostFactory(PostFactory):
         self,
         post_name: str,
         opt_problem: OptimizationProblem,
-        reference_data: Dataset,
-        prior_model_data: Dataset,
-        posterior_model_data: Dataset,
+        reference_data: DataType,
+        prior_model_data: DataType,
+        posterior_model_data: DataType,
     ) -> CalibrationPostProcessor:
         """Create the post-processing.
 
