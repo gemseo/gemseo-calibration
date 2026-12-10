@@ -305,6 +305,10 @@ class Calibrator(EvaluationScenarioAdapter):
         self.__add_observables(self.scenario, metric_settings_models)
         return_values = self._add_metric(metric_settings_models)
         self.__update_output_grammar()
+        if len(self.__reference_data):
+            # Pass the reference data to the new metrics and clear the cache.
+            self.set_reference_data(self.__reference_data)
+
         return return_values
 
     @staticmethod

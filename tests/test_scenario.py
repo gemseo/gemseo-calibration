@@ -161,6 +161,25 @@ def test_execute_after_set_reference_data(calibration_scenario, reference_data):
     _check_calibration(calibration_scenario, reference_data)
 
 
+def test_add_constraint_after_set_reference_data(
+    metric_factory, discipline, calibration_space, reference_data
+):
+    """Check that a constraint added after the reference data uses them."""
+    scenario = CalibrationScenario(
+        discipline,
+        "x",
+        CalibrationMetricSettings(output_name="y", metric_name="MetricObj"),
+        calibration_space,
+    )
+    scenario.set_reference_data(reference_data)
+    scenario.add_constraint(
+        CalibrationMetricSettings(output_name="z", metric_name="MSE")
+    )
+    scenario.execute(NLOPT_COBYLA_Settings(max_iter=1))
+    # At the prior b=0.5, z=[0.25, 0.5] while the reference is [-1, -2].
+    assert scenario.calibrator.io.output_data["MSE[z]"][0] == pytest.approx(3.90625)
+
+
 def test_execute_without_reference_data(calibration_scenario, snapshot):
     """Check that executing without reference data raises an error."""
     with assert_exception(ValueError, snapshot):
