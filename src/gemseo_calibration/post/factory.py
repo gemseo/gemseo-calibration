@@ -32,7 +32,7 @@ class CalibrationPostFactory(PostFactory):
     """A factory for calibration post-processing."""
 
     _class = CalibrationPostProcessor
-    _MODULE_NAMES = ("gemseo_calibration.post",)
+    _package_names = ("gemseo_calibration.post",)
 
     def execute(
         self,
