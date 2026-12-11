@@ -19,7 +19,7 @@ from __future__ import annotations
 from typing import ClassVar
 
 from gemseo.post.core.base_post_settings import BasePostSettings
-from gemseo.util.typing import StrKeyMapping  # noqa: TC002
+from gemseo.util.typing import StrKeyMapping
 from pydantic import Field
 
 

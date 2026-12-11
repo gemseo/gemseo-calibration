@@ -155,7 +155,7 @@ class CalibrationScenario(MDOScenario):
                 If `None`,
                 use the reference data passed to
                 [set_reference_data()][gemseo_calibration.scenario.CalibrationScenario.set_reference_data].
-        """  # noqa: D205, D212, E501
+        """  # noqa: D205, D212
         if reference_data is not None:
             self.set_reference_data(reference_data)
 

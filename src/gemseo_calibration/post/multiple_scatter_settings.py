@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING
 
 from gemseo.post.dataset.base_cartesian_settings import BaseCartesianDatasetPlotSettings
 from pydantic import Field
-from pydantic import NonNegativeInt  # noqa: TC002
+from pydantic import NonNegativeInt
 from pydantic import field_validator
 
 if TYPE_CHECKING:
