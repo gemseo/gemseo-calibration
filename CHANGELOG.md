@@ -51,7 +51,7 @@ and this project adheres to
   e.g. `scenario.execute(NLOPT_COBYLA_Settings(max_iter=10), reference_data=data)`
   instead of `scenario.execute(algo_name="NLOPT_COBYLA", reference_data=data, max_iter=10)`.
   `CalibrationScenario.set_algorithm` no longer takes the reference data.
-- `CalibrationScenario.post_process`
+- [CalibrationScenario.post_process][gemseo_calibration.scenario.CalibrationScenario.post_process]
   and [CalibrationPostFactory.execute][gemseo_calibration.post.factory.CalibrationPostFactory.execute]
   take the post-processing settings as a settings model,
   e.g. `scenario.post_process(DataVersusModel_Settings(output="y"))`
@@ -62,7 +62,7 @@ and this project adheres to
   instead of `MDOScenarioAdapter`
   and samples the disciplines with an
   [EvaluationScenario][gemseo.scenario.evaluation.EvaluationScenario]
-  instead of an `MDOScenario`.
+  instead of a `DOEScenario`.
 - [BaseCalibrationMetric][gemseo_calibration.metrics.base_calibration_metric.BaseCalibrationMetric]
   derives from
   [ArrayFunction][gemseo.core.function.array_function.ArrayFunction]
@@ -71,6 +71,9 @@ and this project adheres to
   [ArrayFunction.FunctionType][gemseo.core.function.array_function.ArrayFunction.FunctionType].
 - `DataVersusModelSettings` is renamed
   [DataVersusModel_Settings][gemseo_calibration.post.data_versus_model.settings.DataVersusModel_Settings].
+- The class attribute `Settings` of
+  [DataVersusModel][gemseo_calibration.post.data_versus_model.post.DataVersusModel]
+  is renamed `settings_class`.
 - [MultipleScatter][gemseo_calibration.post.multiple_scatter.MultipleScatter]
   takes its settings as a
   [MultipleScatter_Settings][gemseo_calibration.post.multiple_scatter_settings.MultipleScatter_Settings],
@@ -87,6 +90,13 @@ and this project adheres to
   clears the cache of the calibrator,
   so that executing it again with the same parameter values
   computes the calibration metrics from the new reference data.
+- [MultipleScatter][gemseo_calibration.post.multiple_scatter.MultipleScatter]
+  applies its settings `xmin`, `xmax`, `ymin`, `ymax`, `marker`, `linestyle`,
+  `grid`, `font_size` and `legend_location`,
+  which it ignored before.
+- Executing a [Calibrator][gemseo_calibration.calibrator.Calibrator]
+  or a [CalibrationScenario][gemseo_calibration.scenario.CalibrationScenario]
+  without reference data raises a `ValueError` that says how to pass them.
 
 ## Version 4.0.1 (October 2025)
 
