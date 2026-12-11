@@ -132,3 +132,12 @@ def test_execute_after_add_metric(adapter, reference_data):
     adapter.execute()
     # At b=0.5, z=[0.25, 0.5] while the reference is [-1, -2].
     assert adapter.io.output_data["MSE[z]"][0] == pytest.approx(3.90625)
+
+
+def test_execute_without_cache(adapter, reference_data):
+    """Check that a calibrator without cache sets reference data and adds metrics."""
+    adapter.set_cache(adapter.CacheType.NONE)
+    adapter.set_reference_data(reference_data)
+    adapter.add_metric(CalibrationMetricSettings(output_name="z", metric_name="MSE"))
+    adapter.execute()
+    assert adapter.io.output_data["MSE[z]"][0] == pytest.approx(3.90625)
