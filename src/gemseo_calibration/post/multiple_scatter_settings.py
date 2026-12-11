@@ -12,7 +12,10 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with this program; if not, write to the Free Software Foundation,
 # Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-"""The settings for `MultipleScatter`."""
+"""The settings of the multiple scatter plot.
+
+The plot is [MultipleScatter][gemseo_calibration.post.multiple_scatter.MultipleScatter].
+"""
 
 from __future__ import annotations
 
@@ -28,7 +31,11 @@ if TYPE_CHECKING:
 
 
 class MultipleScatter_Settings(BaseCartesianDatasetPlotSettings):  # noqa: N801
-    """The settings for `MultipleScatter`."""
+    """The settings of the multiple scatter plot.
+
+    The plot is
+    [MultipleScatter][gemseo_calibration.post.multiple_scatter.MultipleScatter].
+    """
 
     x: str = Field(description="The name of the variable on the x-axis.")
 
