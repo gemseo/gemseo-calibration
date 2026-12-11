@@ -26,6 +26,7 @@ from gemseo.post import OptHistoryView_Settings
 from gemseo.space import DesignSpace
 from gemseo.util.testing.helper import assert_exception
 from numpy import array
+from numpy.testing import assert_equal
 
 from gemseo_calibration.calibrator import Calibrator
 from gemseo_calibration.metrics.settings import CalibrationMetricSettings
@@ -224,6 +225,20 @@ def test_post_process(calibration_scenario, reference_data):
         DataVersusModel_Settings(output="y", save=False, show=False)
     )
     assert isinstance(post, DataVersusModel)
+
+
+def test_post_process_after_set_reference_data(calibration_scenario, reference_data):
+    """Check that the post-processing uses the reference data of the last execution."""
+    calibration_scenario.execute(
+        NLOPT_COBYLA_Settings(max_iter=2), reference_data=reference_data
+    )
+    calibration_scenario.set_reference_data({
+        name: value.repeat(2, axis=0) for name, value in reference_data.items()
+    })
+    post = calibration_scenario.post_process(
+        DataVersusModel_Settings(output="y", save=False, show=False)
+    )
+    assert_equal(post._reference_data, reference_data)
 
 
 def f(x: float, p: float) -> float:

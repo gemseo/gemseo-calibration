@@ -114,6 +114,7 @@ class CalibrationScenario(MDOScenario):
         """  # noqa: D205,D212,D415,E501
         self.__prior_parameters = calibration_space.get_current_value(as_dict=True)
         self.__posterior_parameters = {}
+        self.__reference_data = {}
         self.prior_model_data = {}
         self.posterior_model_data = {}
         calibrator = Calibrator(
@@ -173,6 +174,9 @@ class CalibrationScenario(MDOScenario):
             )
             raise ValueError(msg)
 
+        # The post-processors compare the model data with the reference data
+        # of the same execution, even if set_reference_data() is called after it.
+        self.__reference_data = self.calibrator.reference_data
         self.calibrator.execute()
         self.prior_model_data = self.calibrator.scenario.to_dataset().to_dict_of_arrays(
             False
@@ -255,7 +259,7 @@ class CalibrationScenario(MDOScenario):
         if self.__calibration_post_factory.is_available(settings.target_class_name):
             return self.__calibration_post_factory.execute(
                 self.formulation.problem,
-                self.calibrator.reference_data,
+                self.__reference_data,
                 self.prior_model_data,
                 self.posterior_model_data,
                 settings,
