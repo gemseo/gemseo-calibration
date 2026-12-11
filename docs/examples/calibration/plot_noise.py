@@ -95,7 +95,7 @@ noise_space.add_variable("u", OTNormalDistribution_Settings(mu=0.0, sigma=0.5))
 # The observations can be generated with two nested design of experiments:
 # an inner one sampling the reference model $f$,
 # an outer one repeating this sampling for different values of the noise.
-# A classical way of doing this with |g| is to use an
+# A classical way of doing this with GEMSEO is to use an
 # [EvaluationScenarioAdapter][gemseo.scenario.adapter.evaluation.EvaluationScenarioAdapter]
 # which is a [Discipline][gemseo.core.discipline.discipline.Discipline] executing an
 # [EvaluationScenario][gemseo.scenario.evaluation.EvaluationScenario]
