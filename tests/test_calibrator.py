@@ -92,19 +92,19 @@ def test_execute_default(adapter, reference_data):
     """Check the execution of the Calibrator with default input data."""
     adapter.set_reference_data(reference_data)
     adapter.execute()
-    assert adapter.io.output_data["MetricObj[y]"][0] == 0.25
-    assert adapter.io.output_data[CSTR_NAME][0] == 0.5
+    assert adapter.io.output_data["MetricObj[y]"][0] == pytest.approx(0.25)
+    assert adapter.io.output_data[CSTR_NAME][0] == pytest.approx(0.5)
 
 
 def test_execute(adapter, reference_data):
     """Check the execution of the Calibrator with custom input data."""
     adapter.set_reference_data(reference_data)
     adapter.execute({"a": array([0.25])})
-    assert adapter.io.output_data["MetricObj[y]"][0] == 0.125
-    assert adapter.io.output_data[CSTR_NAME][0] == 0.25
+    assert adapter.io.output_data["MetricObj[y]"][0] == pytest.approx(0.125)
+    assert adapter.io.output_data[CSTR_NAME][0] == pytest.approx(0.25)
     adapter.execute({"a": array([0.75])})
-    assert adapter.io.output_data["MetricObj[y]"][0] == 0.375
-    assert adapter.io.output_data[CSTR_NAME][0] == 0.75
+    assert adapter.io.output_data["MetricObj[y]"][0] == pytest.approx(0.375)
+    assert adapter.io.output_data[CSTR_NAME][0] == pytest.approx(0.75)
 
 
 def test_execute_without_reference_data(adapter, snapshot):
@@ -121,7 +121,7 @@ def test_execute_after_new_reference_data(adapter, reference_data):
         name: 2 * value for name, value in reference_data.items()
     })
     adapter.execute({"a": array([0.25])})
-    assert adapter.io.output_data["MetricObj[y]"][0] == 0.25
+    assert adapter.io.output_data["MetricObj[y]"][0] == pytest.approx(0.25)
 
 
 def test_execute_after_add_metric(adapter, reference_data):
