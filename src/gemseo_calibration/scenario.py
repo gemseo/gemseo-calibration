@@ -61,9 +61,9 @@ class CalibrationScenario(MDOScenario):
         Just like inputs,
         the parameters should be defined in the input grammars of the disciplines.
 
-    The parameters are calibrated with the method ``execute()``
-    from an optimizer and a reference
-    [IODataset][gemseo.dataset.io_dataset.IODataset].
+    The parameters are calibrated with the method `execute()`
+    from an optimizer and the reference data
+    passed to `execute()` or set with `set_reference_data()`.
     """
 
     prior_model_data: dict[str, RealArray]
