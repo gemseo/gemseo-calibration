@@ -24,10 +24,11 @@ from gemseo.post.core.base_post import BasePost
 from gemseo.post.core.base_post_settings import BasePostSettings
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from gemseo.dataset import OptimizationDataset
     from gemseo.optimization import OptimizationProblem
-
-    from gemseo_calibration.metrics.base_calibration_metric import DataType
+    from gemseo.util.typing import RealArray
 
 T = TypeVar("T", bound=BasePostSettings)
 
@@ -38,9 +39,9 @@ class CalibrationPostProcessor(BasePost, Generic[T]):
     def __init__(
         self,
         opt_problem: OptimizationProblem | OptimizationDataset,
-        reference_data: DataType,
-        prior_model_data: DataType,
-        posterior_model_data: DataType,
+        reference_data: Mapping[str, RealArray],
+        prior_model_data: Mapping[str, RealArray],
+        posterior_model_data: Mapping[str, RealArray],
     ) -> None:
         """
         Args:
