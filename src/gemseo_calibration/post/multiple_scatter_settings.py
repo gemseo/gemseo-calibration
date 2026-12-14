@@ -19,15 +19,12 @@ The plot is [MultipleScatter][gemseo_calibration.post.multiple_scatter.MultipleS
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from collections.abc import Sequence
 
 from gemseo.post.dataset.base_cartesian_settings import BaseCartesianDatasetPlotSettings
 from pydantic import Field
 from pydantic import NonNegativeInt
 from pydantic import field_validator
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
 
 
 class MultipleScatter_Settings(BaseCartesianDatasetPlotSettings):  # noqa: N801
@@ -39,7 +36,7 @@ class MultipleScatter_Settings(BaseCartesianDatasetPlotSettings):  # noqa: N801
 
     x: str = Field(description="The name of the variable on the x-axis.")
 
-    y: str | tuple[str, ...] = Field(
+    y: str | Sequence[str] = Field(
         description="The names of the variables on the y-axis."
     )
 
