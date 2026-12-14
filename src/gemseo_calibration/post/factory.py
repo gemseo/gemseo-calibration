@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from typing import ClassVar
 
 from gemseo.optimization import OptimizationProblem
 from gemseo.post.factory import PostFactory
@@ -32,8 +33,8 @@ if TYPE_CHECKING:
 class CalibrationPostFactory(PostFactory):
     """A factory for calibration post-processing."""
 
-    _class = CalibrationPostProcessor
-    _package_names = ("gemseo_calibration.post",)
+    _class: ClassVar[type[CalibrationPostProcessor]] = CalibrationPostProcessor
+    _package_names: ClassVar[tuple[str, ...]] = ("gemseo_calibration.post",)
 
     def execute(
         self,

@@ -16,6 +16,8 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 from gemseo.core.base_factory import BaseFactory
 
 from gemseo_calibration.metrics.base_calibration_metric import BaseCalibrationMetric
@@ -25,8 +27,8 @@ from gemseo_calibration.metrics.base_integrated_metric import BaseIntegratedMetr
 class CalibrationMetricFactory(BaseFactory):
     """A factory of calibration metrics."""
 
-    _class = BaseCalibrationMetric
-    _package_names = ("gemseo_calibration.metrics",)
+    _class: ClassVar[type[BaseCalibrationMetric]] = BaseCalibrationMetric
+    _package_names: ClassVar[tuple[str, ...]] = ("gemseo_calibration.metrics",)
 
     def is_integrated_metric(self, name: str) -> bool:
         """Return whether a calibration metric is an integrated metric.
