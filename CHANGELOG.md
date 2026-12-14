@@ -97,6 +97,12 @@ and this project adheres to
 - Executing a [Calibrator][gemseo_calibration.calibrator.Calibrator]
   or a [CalibrationScenario][gemseo_calibration.scenario.CalibrationScenario]
   without reference data raises a `ValueError` that says how to pass them.
+- A metric added with
+  [Calibrator.add_metric][gemseo_calibration.calibrator.Calibrator.add_metric]
+  after
+  [Calibrator.set_reference_data][gemseo_calibration.calibrator.Calibrator.set_reference_data]
+  receives the reference data at the next execution,
+  while it kept empty reference data before.
 
 ## Version 4.0.1 (October 2025)
 
