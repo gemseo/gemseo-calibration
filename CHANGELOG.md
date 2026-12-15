@@ -50,8 +50,9 @@ and this project adheres to
   and the reference data through the `reference_data` argument,
   e.g. `scenario.execute(NLOPT_COBYLA_Settings(max_iter=10), reference_data=data)`
   instead of `scenario.execute(algo_name="NLOPT_COBYLA", reference_data=data, max_iter=10)`.
-  `CalibrationScenario.set_algorithm` no longer takes the reference data.
-- [CalibrationScenario.post_process][gemseo_calibration.scenario.CalibrationScenario.post_process]
+  [CalibrationScenario.set_algorithm][gemseo.scenario.mdo.MDOScenario.set_algorithm]
+  no longer takes the reference data.
+- [CalibrationScenario.post_process][gemseo.scenario.mdo.MDOScenario.post_process]
   and [CalibrationPostFactory.execute][gemseo_calibration.post.factory.CalibrationPostFactory.execute]
   take the post-processing settings as a settings model,
   e.g. `scenario.post_process(DataVersusModel_Settings(output="y"))`
