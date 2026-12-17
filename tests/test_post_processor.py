@@ -19,6 +19,7 @@ from __future__ import annotations
 from gemseo.post.core.base_post import BasePost
 from gemseo.post.core.base_post_settings import BasePostSettings
 from gemseo.problem.optimization.rosenbrock import Rosenbrock
+from numpy import array
 from numpy import zeros
 
 from gemseo_calibration.post_processor import CalibrationPostProcessor
@@ -41,9 +42,14 @@ def test_post():
     opt_problem = Rosenbrock()
     opt_problem.bind_functions()
     opt_problem.evaluate_functions(zeros(2))
-    post = NewCalibrationPostProcessor(opt_problem, 1, 2, 3)
+    reference_data = {"y": array([[1.0]])}
+    prior_model_data = {"y": array([[2.0]])}
+    posterior_model_data = {"y": array([[3.0]])}
+    post = NewCalibrationPostProcessor(
+        opt_problem, reference_data, prior_model_data, posterior_model_data
+    )
     assert post.optimization_problem == opt_problem
     assert isinstance(post, BasePost)
-    assert post._reference_data == 1
-    assert post._prior_model_data == 2
-    assert post._posterior_model_data == 3
+    assert post._reference_data is reference_data
+    assert post._prior_model_data is prior_model_data
+    assert post._posterior_model_data is posterior_model_data
