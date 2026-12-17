@@ -212,19 +212,23 @@ def test_posts(calibration_scenario):
     assert "DataVersusModel" in posts
 
 
-def test_post_process(calibration_scenario, reference_data):
+@pytest.mark.parametrize(
+    ("settings", "post_class"),
+    [
+        (OptHistoryView_Settings(save=False, show=False), OptHistoryView),
+        (
+            DataVersusModel_Settings(output="y", save=False, show=False),
+            DataVersusModel,
+        ),
+    ],
+    ids=["gemseo_post", "calibration_post"],
+)
+def test_post_process(calibration_scenario, reference_data, settings, post_class):
     """Check the post-processing of a calibration scenario."""
     calibration_scenario.execute(
         NLOPT_COBYLA_Settings(max_iter=2), reference_data=reference_data
     )
-    post = calibration_scenario.post_process(
-        OptHistoryView_Settings(save=False, show=False)
-    )
-    assert isinstance(post, OptHistoryView)
-    post = calibration_scenario.post_process(
-        DataVersusModel_Settings(output="y", save=False, show=False)
-    )
-    assert isinstance(post, DataVersusModel)
+    assert isinstance(calibration_scenario.post_process(settings), post_class)
 
 
 def test_post_process_after_set_reference_data(calibration_scenario, reference_data):
