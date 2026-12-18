@@ -1,0 +1,4 @@
+# serializer version: 1
+# name: test_execute_without_reference_data
+  'The reference data are missing; call set_reference_data() before executing the calibrator.'
+# ---

@@ -19,21 +19,26 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from gemseo.algos.design_space import DesignSpace
-from gemseo.disciplines.auto_py import AutoPyDiscipline
-from gemseo.post.opt_history_view import OptHistoryView
+from gemseo.discipline import AutoPyDiscipline
+from gemseo.optimization import NLOPT_COBYLA_Settings
+from gemseo.post import OptHistoryView
+from gemseo.post import OptHistoryView_Settings
+from gemseo.space import DesignSpace
+from gemseo.util.testing.helper import assert_exception
 from numpy import array
+from numpy.testing import assert_equal
 
 from gemseo_calibration.calibrator import Calibrator
 from gemseo_calibration.metrics.settings import CalibrationMetricSettings
 from gemseo_calibration.post.data_versus_model.post import DataVersusModel
+from gemseo_calibration.post.data_versus_model.settings import DataVersusModel_Settings
 from gemseo_calibration.scenario import CalibrationScenario
 
 if TYPE_CHECKING:
-    from gemseo.core.discipline.discipline import Discipline
+    from gemseo.discipline import Discipline
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def calibration_space() -> DesignSpace:
     """The space of the parameters to calibrate."""
     space = DesignSpace()
@@ -72,13 +77,10 @@ def test_init(calibration_scenario):
     assert calibration_scenario.formulation_name == "DisciplinaryOpt"
     assert len(calibration_scenario.disciplines) == 1
     assert isinstance(calibration_scenario.disciplines[0], Calibrator)
-    assert calibration_scenario.design_space.variable_names == ["a", "b"]
+    assert list(calibration_scenario.design_space.variables) == ["a", "b"]
     assert calibration_scenario.name == "calib"
     assert isinstance(calibration_scenario.calibrator, Calibrator)
-    assert (
-        calibration_scenario.formulation.optimization_problem.minimize_objective
-        is False
-    )
+    assert calibration_scenario.formulation.problem.minimize_objective is False
 
 
 @pytest.mark.parametrize("list_of_disciplines", [False, True])
@@ -103,11 +105,8 @@ def test_init_list(
     constraints = [constraint] if list_of_constraints else constraint
     scenario = CalibrationScenario(disciplines, inputs, outputs, calibration_space)
     scenario.add_constraint(constraints)
-    assert scenario.calibrator.scenario.design_space.variable_names == ["x"]
-    assert (
-        scenario.calibrator.scenario.formulation.optimization_problem.objective.name
-        == "y"
-    )
+    assert list(scenario.calibrator.scenario.input_space.variables) == ["x"]
+    assert scenario.calibrator.scenario.formulation.problem.function_names == ["y", "z"]
 
 
 def test_calibration_adapter(calibration_scenario):
@@ -124,16 +123,19 @@ def test_constraint(calibration_scenario):
 
     with the reference input data.
     """
-    constraints = calibration_scenario.formulation.optimization_problem.constraints
+    constraints = calibration_scenario.formulation.problem.constraints
     assert len(constraints) == 1
     assert str(constraints[0]) == "0.5*MetricCstr[y]+0.5*MetricCstr[z](a, b) <= 0.05"
 
 
-def test_execute(calibration_scenario, reference_data):
-    """Test that the reference data are correctly passed during the execution."""
-    calibration_scenario.execute(
-        algo_name="NLOPT_COBYLA", reference_data=reference_data, max_iter=10
-    )
+def _check_calibration(calibration_scenario, reference_data) -> None:
+    """Check the calibration scenario after its execution.
+
+    Args:
+        calibration_scenario: The executed calibration scenario.
+        reference_data: The reference data used for the calibration.
+    """
+    assert calibration_scenario.calibrator.reference_data is reference_data
     assert calibration_scenario.prior_parameters == {
         "a": array([0.5]),
         "b": array([0.5]),
@@ -145,6 +147,64 @@ def test_execute(calibration_scenario, reference_data):
     assert set(calibration_scenario.posterior_parameters.keys()) == {"a", "b"}
 
 
+def test_execute_with_reference_data(calibration_scenario, reference_data):
+    """Check the execution with the reference data passed to execute()."""
+    calibration_scenario.execute(
+        NLOPT_COBYLA_Settings(max_iter=10), reference_data=reference_data
+    )
+    _check_calibration(calibration_scenario, reference_data)
+
+
+def test_execute_after_set_reference_data(calibration_scenario, reference_data):
+    """Check the execution with the reference data set beforehand."""
+    calibration_scenario.set_reference_data(reference_data)
+    calibration_scenario.execute(NLOPT_COBYLA_Settings(max_iter=10))
+    _check_calibration(calibration_scenario, reference_data)
+
+
+def test_add_constraint_after_set_reference_data(
+    metric_factory, discipline, calibration_space, reference_data
+):
+    """Check that a constraint added after the reference data uses them."""
+    scenario = CalibrationScenario(
+        discipline,
+        "x",
+        CalibrationMetricSettings(output_name="y", metric_name="MetricObj"),
+        calibration_space,
+    )
+    scenario.set_reference_data(reference_data)
+    scenario.add_constraint(
+        CalibrationMetricSettings(output_name="z", metric_name="MSE")
+    )
+    scenario.execute(NLOPT_COBYLA_Settings(max_iter=1))
+    # At the prior b=0.5, z=[0.25, 0.5] while the reference is [-1, -2].
+    assert scenario.calibrator.io.output_data["MSE[z]"][0] == pytest.approx(3.90625)
+
+
+def test_add_constraint_on_output_missing_from_reference_data(
+    metric_factory, discipline, calibration_space, reference_data
+):
+    """Check a constraint on an output missing from the current reference data."""
+    scenario = CalibrationScenario(
+        discipline,
+        "x",
+        CalibrationMetricSettings(output_name="y", metric_name="MSE"),
+        calibration_space,
+    )
+    scenario.set_reference_data({"x": reference_data["x"], "y": reference_data["y"]})
+    scenario.add_constraint(
+        CalibrationMetricSettings(output_name="z", metric_name="MSE")
+    )
+    scenario.execute(NLOPT_COBYLA_Settings(max_iter=1), reference_data=reference_data)
+    assert scenario.calibrator.io.output_data["MSE[z]"][0] == pytest.approx(3.90625)
+
+
+def test_execute_without_reference_data(calibration_scenario, snapshot):
+    """Check that executing without reference data raises an error."""
+    with assert_exception(ValueError, snapshot):
+        calibration_scenario.execute(NLOPT_COBYLA_Settings(max_iter=10))
+
+
 def test_posts(calibration_scenario):
     """Check the list of available post-processings."""
     posts = calibration_scenario.posts
@@ -152,19 +212,37 @@ def test_posts(calibration_scenario):
     assert "DataVersusModel" in posts
 
 
-def test_post_process(calibration_scenario, reference_data):
+@pytest.mark.parametrize(
+    ("settings", "post_class"),
+    [
+        (OptHistoryView_Settings(save=False, show=False), OptHistoryView),
+        (
+            DataVersusModel_Settings(output="y", save=False, show=False),
+            DataVersusModel,
+        ),
+    ],
+    ids=["gemseo_post", "calibration_post"],
+)
+def test_post_process(calibration_scenario, reference_data, settings, post_class):
     """Check the post-processing of a calibration scenario."""
     calibration_scenario.execute(
-        algo_name="NLOPT_COBYLA", reference_data=reference_data, max_iter=2
+        NLOPT_COBYLA_Settings(max_iter=2), reference_data=reference_data
     )
+    assert isinstance(calibration_scenario.post_process(settings), post_class)
+
+
+def test_post_process_after_set_reference_data(calibration_scenario, reference_data):
+    """Check that the post-processing uses the reference data of the last execution."""
+    calibration_scenario.execute(
+        NLOPT_COBYLA_Settings(max_iter=2), reference_data=reference_data
+    )
+    calibration_scenario.set_reference_data({
+        name: value.repeat(2, axis=0) for name, value in reference_data.items()
+    })
     post = calibration_scenario.post_process(
-        post_name="OptHistoryView", save=False, show=False
+        DataVersusModel_Settings(output="y", save=False, show=False)
     )
-    assert isinstance(post, OptHistoryView)
-    post = calibration_scenario.post_process(
-        post_name="DataVersusModel", output="y", save=False, show=False
-    )
-    assert isinstance(post, DataVersusModel)
+    assert_equal(post._reference_data, reference_data)
 
 
 def f(x: float, p: float) -> float:
@@ -190,7 +268,5 @@ def test_float_calibration_parameter():
         CalibrationMetricSettings(output_name="y", metric_name="MSE"),
         calibration_space,
     )
-    scenario.execute(
-        algo_name="NLOPT_COBYLA", reference_data=reference_data, max_iter=10
-    )
+    scenario.execute(NLOPT_COBYLA_Settings(max_iter=10), reference_data=reference_data)
     assert scenario.optimization_result.x_opt == 0.5

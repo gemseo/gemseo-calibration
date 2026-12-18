@@ -24,17 +24,19 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from gemseo import sample_disciplines
-from gemseo.algos.design_space import DesignSpace
-from gemseo.algos.parameter_space import ParameterSpace
-from gemseo.core.discipline.discipline import Discipline
+from gemseo.discipline import Discipline
+from gemseo.optimization import NLOPT_COBYLA_Settings
+from gemseo.post import OptHistoryView_Settings
+from gemseo.space import DesignSpace
 from numpy import array
 from numpy import linspace
 
 from gemseo_calibration.metrics.settings import CalibrationMetricSettings
+from gemseo_calibration.post.data_versus_model.settings import DataVersusModel_Settings
 from gemseo_calibration.scenario import CalibrationScenario
 
 if TYPE_CHECKING:
-    from gemseo.typing import StrKeyMapping
+    from gemseo.util.typing import StrKeyMapping
 
 # %%
 # Let us consider a model $f(x)=[ax,\gamma bx, \gamma]$
@@ -98,7 +100,7 @@ class ReferenceModel(Discipline):
 # %%
 # Firstly,
 # we have prior knowledge of the parameter values, that is $[a,b]\in[0,10]^2$:
-prior = ParameterSpace()
+prior = DesignSpace()
 prior.add_variable("a", lower_bound=0.0, upper_bound=10.0, value=0.0)
 prior.add_variable("b", lower_bound=0.0, upper_bound=10.0, value=0.0)
 
@@ -134,9 +136,7 @@ metric_settings = [
     CalibrationMetricSettings(output_name="z", metric_name="ISE", mesh_name="mesh"),
 ]
 calibration = CalibrationScenario(model, "x", metric_settings, prior)
-calibration.execute(
-    algo_name="NLOPT_COBYLA", reference_data=reference_data, max_iter=100
-)
+calibration.execute(NLOPT_COBYLA_Settings(max_iter=100), reference_data=reference_data)
 
 # %%
 # Lastly,
@@ -145,9 +145,9 @@ calibration.optimization_result.x_opt
 
 # %%
 # and plot an optimization history view:
-calibration.post_process(post_name="OptHistoryView", save=False, show=True)
+calibration.post_process(OptHistoryView_Settings(save=False, show=True))
 
 # %%
 # as well as the model data versus the reference ones,
 # before and after the calibration:
-calibration.post_process(post_name="DataVersusModel", output="y", save=False, show=True)
+calibration.post_process(DataVersusModel_Settings(output="y", save=False, show=True))

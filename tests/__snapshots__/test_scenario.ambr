@@ -1,0 +1,4 @@
+# serializer version: 1
+# name: test_execute_without_reference_data
+  'The reference data are missing; pass them to execute() with the reference_data argument or call set_reference_data() beforehand.'
+# ---

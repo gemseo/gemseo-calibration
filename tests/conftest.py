@@ -17,10 +17,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import matplotlib
 import pytest
-from gemseo.disciplines.analytic import AnalyticDiscipline
-from gemseo.utils.testing.pytest_conftest import *  # noqa: F401, F403
-from matplotlib import pyplot as plt
+from gemseo.discipline import AnalyticDiscipline
+from gemseo.util.testing.pytest_conftest import *  # noqa: F403
 from numpy import array
 
 from gemseo_calibration.metrics.factory import CalibrationMetricFactory
@@ -28,6 +28,9 @@ from gemseo_calibration.post.factory import CalibrationPostFactory
 
 if TYPE_CHECKING:
     from numpy import ndarray
+
+# Use a non-interactive backend so that no test opens a figure window.
+matplotlib.use("Agg")
 
 DATA = Path(__file__).parent / "data"
 
@@ -46,21 +49,6 @@ def reference_data() -> dict[str, ndarray]:
         "y": array([[1.0], [2.0]]),
         "z": array([[-1.0], [-2.0]]),
     }
-
-
-@pytest.fixture
-def baseline_images(request):
-    """Return the baseline_images contents.
-
-    Used when the compare_images decorator has indirect set.
-    """
-    return request.param
-
-
-@pytest.fixture
-def pyplot_close_all():
-    """Fixture that prevents figures aggregation with matplotlib pyplot."""
-    plt.close("all")
 
 
 @pytest.fixture

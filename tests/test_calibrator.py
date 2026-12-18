@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import pytest
+from gemseo.util.testing.helper import assert_exception
 from numpy import array
 from numpy.testing import assert_equal
 
@@ -78,11 +79,9 @@ def test_maximize(adapter):
 def test_set_reference_data(adapter, reference_data):
     """Check that the reference data are correctly passed."""
     adapter.set_reference_data(reference_data)
-    assert adapter.scenario._settings.algo_name == "CustomDOE"
-    assert adapter.scenario._settings.algo_settings["samples"].shape == (
-        2,
-        1,
-    )
+    algorithm_settings = adapter.scenario._algorithm_settings
+    assert algorithm_settings.target_class_name == "CustomDOE"
+    assert algorithm_settings.samples.shape == (2, 1)
     for metric in adapter._Calibrator__metrics:
         assert len(metric._reference_data) == 2
 
@@ -93,16 +92,52 @@ def test_execute_default(adapter, reference_data):
     """Check the execution of the Calibrator with default input data."""
     adapter.set_reference_data(reference_data)
     adapter.execute()
-    assert adapter.io.data["MetricObj[y]"][0] == 0.25
-    assert adapter.io.data[CSTR_NAME][0] == 0.5
+    assert adapter.io.output_data["MetricObj[y]"][0] == pytest.approx(0.25)
+    assert adapter.io.output_data[CSTR_NAME][0] == pytest.approx(0.5)
 
 
 def test_execute(adapter, reference_data):
     """Check the execution of the Calibrator with custom input data."""
     adapter.set_reference_data(reference_data)
     adapter.execute({"a": array([0.25])})
-    assert adapter.io.data["MetricObj[y]"][0] == 0.125
-    assert adapter.io.data[CSTR_NAME][0] == 0.25
+    assert adapter.io.output_data["MetricObj[y]"][0] == pytest.approx(0.125)
+    assert adapter.io.output_data[CSTR_NAME][0] == pytest.approx(0.25)
     adapter.execute({"a": array([0.75])})
-    assert adapter.io.data["MetricObj[y]"][0] == 0.375
-    assert adapter.io.data[CSTR_NAME][0] == 0.75
+    assert adapter.io.output_data["MetricObj[y]"][0] == pytest.approx(0.375)
+    assert adapter.io.output_data[CSTR_NAME][0] == pytest.approx(0.75)
+
+
+def test_execute_without_reference_data(adapter, snapshot):
+    """Check that executing the Calibrator without reference data raises an error."""
+    with assert_exception(ValueError, snapshot):
+        adapter.execute()
+
+
+def test_execute_after_new_reference_data(adapter, reference_data):
+    """Check that new reference data invalidate the cached metric values."""
+    adapter.set_reference_data(reference_data)
+    adapter.execute({"a": array([0.25])})
+    adapter.set_reference_data({
+        name: 2 * value for name, value in reference_data.items()
+    })
+    adapter.execute({"a": array([0.25])})
+    assert adapter.io.output_data["MetricObj[y]"][0] == pytest.approx(0.25)
+
+
+def test_execute_after_add_metric(adapter, reference_data):
+    """Check that a metric added after an execution is computed at the next one."""
+    adapter.set_reference_data(reference_data)
+    adapter.execute()
+    adapter.add_metric(CalibrationMetricSettings(output_name="z", metric_name="MSE"))
+    adapter.execute()
+    # At b=0.5, z=[0.25, 0.5] while the reference is [-1, -2].
+    assert adapter.io.output_data["MSE[z]"][0] == pytest.approx(3.90625)
+
+
+def test_execute_without_cache(adapter, reference_data):
+    """Check that a calibrator without cache sets reference data and adds metrics."""
+    adapter.set_cache(adapter.CacheType.NONE)
+    adapter.set_reference_data(reference_data)
+    adapter.add_metric(CalibrationMetricSettings(output_name="z", metric_name="MSE"))
+    adapter.execute()
+    assert adapter.io.output_data["MSE[z]"][0] == pytest.approx(3.90625)

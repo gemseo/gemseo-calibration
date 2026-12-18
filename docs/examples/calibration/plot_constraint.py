@@ -22,12 +22,14 @@ with two poorly known parameters and a constraint.
 from __future__ import annotations
 
 from gemseo import sample_disciplines
-from gemseo.algos.design_space import DesignSpace
-from gemseo.algos.parameter_space import ParameterSpace
-from gemseo.disciplines.analytic import AnalyticDiscipline
+from gemseo.discipline import AnalyticDiscipline
+from gemseo.optimization import NLOPT_COBYLA_Settings
+from gemseo.post import OptHistoryView_Settings
+from gemseo.space import DesignSpace
 from numpy import array
 
 from gemseo_calibration.metrics.settings import CalibrationMetricSettings
+from gemseo_calibration.post.data_versus_model.settings import DataVersusModel_Settings
 from gemseo_calibration.scenario import CalibrationScenario
 
 # %%
@@ -53,7 +55,7 @@ reference = AnalyticDiscipline({"y": "2*x", "z": "3*x"}, name="reference")
 # %%
 # Firstly,
 # we have prior knowledge of the parameter values, that is $[a,b]\in[0,10]^2$:
-prior = ParameterSpace()
+prior = DesignSpace()
 prior.add_variable("a", lower_bound=0.0, upper_bound=10.0, value=0.0)
 prior.add_variable("b", lower_bound=0.0, upper_bound=10.0, value=0.0)
 
@@ -91,9 +93,7 @@ calibration = CalibrationScenario(
 calibration.add_constraint(
     CalibrationMetricSettings(output_name="z", metric_name="MSE")
 )
-calibration.execute(
-    algo_name="NLOPT_COBYLA", reference_data=reference_data, max_iter=100
-)
+calibration.execute(NLOPT_COBYLA_Settings(max_iter=100), reference_data=reference_data)
 
 # %%
 # Lastly,
@@ -102,9 +102,9 @@ calibration.optimization_result.x_opt
 
 # %%
 # and plot an optimization history view:
-calibration.post_process(post_name="OptHistoryView", save=False, show=True)
+calibration.post_process(OptHistoryView_Settings(save=False, show=True))
 
 # %%
 # as well as the model data versus the reference ones,
 # before and after the calibration:
-calibration.post_process(post_name="DataVersusModel", output="z", save=False, show=True)
+calibration.post_process(DataVersusModel_Settings(output="z", save=False, show=True))
