@@ -17,8 +17,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from gemseo.algos.parameter_space import ParameterSpace
-from gemseo.core.discipline.discipline import Discipline
+from gemseo.discipline import Discipline
+from gemseo.optimization import NLOPT_COBYLA_Settings
+from gemseo.space import DesignSpace
 from numpy import array
 from numpy import linspace
 
@@ -26,7 +27,7 @@ from gemseo_calibration.metrics.settings import CalibrationMetricSettings
 from gemseo_calibration.scenario import CalibrationScenario
 
 if TYPE_CHECKING:
-    from gemseo.typing import StrKeyMapping
+    from gemseo.util.typing import StrKeyMapping
     from numpy import ndarray
 
 
@@ -44,9 +45,9 @@ class Model(Discipline):
         }
 
     def _run(self, input_data: StrKeyMapping) -> StrKeyMapping | None:
-        x_input = self.io.data["x"]
-        a_parameter = self.io.data["a"]
-        b_parameter = self.io.data["b"]
+        x_input = input_data["x"]
+        a_parameter = input_data["a"]
+        b_parameter = input_data["b"]
         z_mesh = linspace(0, 1, 5)
         y_output = a_parameter * x_input * z_mesh
         z_output = b_parameter * x_input[0] * z_mesh
@@ -63,7 +64,7 @@ class ReferenceModel(Discipline):
         self.default_input_data = {"x": array([0.0])}
 
     def _run(self, input_data: StrKeyMapping) -> StrKeyMapping | None:
-        x_input = self.io.data["x"]
+        x_input = input_data["x"]
         z_mesh = linspace(0, 1, 5)
         y_output = 2 * x_input * z_mesh
         z_output = 3 * x_input[0] * z_mesh
@@ -71,9 +72,9 @@ class ReferenceModel(Discipline):
 
 
 @pytest.fixture(scope="module")
-def calibration_space() -> ParameterSpace:
+def calibration_space() -> DesignSpace:
     """The calibration space."""
-    space = ParameterSpace()
+    space = DesignSpace()
     space.add_variable("a", lower_bound=0.0, upper_bound=10.0, value=0.0)
     space.add_variable("b", lower_bound=0.0, upper_bound=10.0, value=0.0)
     return space
@@ -97,12 +98,11 @@ def test_execute(reference_data, calibration_space):
     ]
     calibration = CalibrationScenario(Model(), "x", outputs, calibration_space)
     calibration.execute(
-        algo_name="NLOPT_COBYLA", reference_data=reference_data, max_iter=100
+        NLOPT_COBYLA_Settings(max_iter=100), reference_data=reference_data
     )
 
     assert calibration.posterior_parameters["a"][0] == pytest.approx(2.0, 0.1)
     assert calibration.posterior_parameters["b"][0] == pytest.approx(3.0, 0.1)
     assert (
-        calibration.formulation.optimization_problem.objective.name
-        == "0.5*MSE[y]+0.5*ISE[z[mesh]]"
+        calibration.formulation.problem.objective.name == "0.5*MSE[y]+0.5*ISE[z[mesh]]"
     )

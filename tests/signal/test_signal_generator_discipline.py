@@ -27,7 +27,7 @@ from gemseo_calibration.signal.signal_generator_discipline import (
 )
 
 if TYPE_CHECKING:
-    from gemseo.typing import RealArray
+    from gemseo.util.typing import RealArray
 
 
 @pytest.fixture(scope="module")
@@ -63,7 +63,7 @@ def test_basic(oscillator, times):
         "initial_omega": 1.5,
     })
     assert_almost_equal(
-        discipline.io.data["position"],
+        discipline.io.output_data["position"],
         array([1.0, 0.9306871, 0.7327731, 0.4343574, 0.0766517]),
         decimal=2,
     )
@@ -92,7 +92,7 @@ def test_parameter_names(oscillator, times):
         "a": 1e-2,
     })
     assert_almost_equal(
-        discipline.io.data["position"],
+        discipline.io.output_data["position"],
         array([1.0, 0.930612, 0.7322193, 0.4327589, 0.0736661]),
         decimal=2,
     )
@@ -114,7 +114,7 @@ def test_not_all_state_names(oscillator, times):
     assert tuple(discipline.io.output_grammar.names) == ("position",)
     discipline.execute({"initial_position": 1.0, "initial_velocity": 0.0})
     assert_almost_equal(
-        discipline.io.data["position"],
+        discipline.io.output_data["position"],
         array([1.0, 0.9689715, 0.8780239, 0.7329289, 0.5429478]),
         decimal=2,
     )

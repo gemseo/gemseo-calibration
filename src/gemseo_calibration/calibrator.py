@@ -20,12 +20,12 @@ import logging
 from typing import TYPE_CHECKING
 from typing import Any
 
-from gemseo.algos.design_space import DesignSpace
-from gemseo.algos.doe.custom_doe.custom_doe import CustomDOE
-from gemseo.core.discipline.discipline import Discipline
-from gemseo.core.grammars.json_grammar import JSONGrammar
-from gemseo.disciplines.scenario_adapters.mdo_scenario_adapter import MDOScenarioAdapter
-from gemseo.scenarios.doe_scenario import DOEScenario
+from gemseo.core.grammar.json import JSONGrammar
+from gemseo.discipline import Discipline
+from gemseo.doe import CustomDOE_Settings
+from gemseo.scenario import EvaluationScenario
+from gemseo.scenario import EvaluationScenarioAdapter
+from gemseo.space import DesignSpace
 from numpy import array
 from numpy import hstack
 
@@ -36,13 +36,13 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
     from collections.abc import Sequence
 
-    from gemseo.formulations.base_formulation_settings import BaseFormulationSettings
+    from gemseo.formulation.core.base_settings import BaseFormulationSettings
 
     from gemseo_calibration.metrics.base_calibration_metric import BaseCalibrationMetric
     from gemseo_calibration.metrics.base_calibration_metric import DataType
 
 
-class Calibrator(MDOScenarioAdapter):
+class Calibrator(EvaluationScenarioAdapter):
     """A discipline with parameters calibrated from reference input-output data.
 
     When it is executed from parameters values, it computes the calibration metric with
@@ -58,8 +58,7 @@ class Calibrator(MDOScenarioAdapter):
         metric_settings_models: CalibrationMetricSettings
         | Sequence[CalibrationMetricSettings],
         parameter_names: str | Iterable[str],
-        formulation_settings_model: BaseFormulationSettings | None = None,
-        **formulation_settings: Any,
+        formulation_settings: BaseFormulationSettings | None = None,
     ) -> None:
         """
         Args:
@@ -80,14 +79,8 @@ class Calibrator(MDOScenarioAdapter):
                 Lastly, `CalibrationMetric` can be imported
                 from [gemseo_calibration.calibrator][gemseo_calibration.calibrator].
             parameter_names: The names of the parameters to be calibrated.
-            formulation_settings_model: The MDO formulation settings
-                as a Pydantic model.
-                If ``None``, use ``**settings``.
-            **formulation_settings: The MDO formulation settings,
-                including the formulation name (use the keyword ``"formulation_name"``).
-                These arguments are ignored when ``settings_model`` is not ``None``.
-                If none and ``settings_model`` is ``None``,
-                the calibrator uses the default MDF formulation.
+            formulation_settings: The MDO formulation settings.
+                If `None`, use the MDF formulation with its default settings.
         """  # noqa: D205,D212,D415,E501
         self.__metric_factory = CalibrationMetricFactory()
         input_names = self.__to_iterable(input_names, str)
@@ -100,37 +93,23 @@ class Calibrator(MDOScenarioAdapter):
         for input_name in input_names:
             input_space.add_variable(input_name)
 
-        if (
-            formulation_settings_model is None
-            and "formulation_name" not in formulation_settings
-        ):
-            formulation_settings["formulation_name"] = "MDF"
-
-        doe_scenario = DOEScenario(
-            disciplines,
-            metric_settings_models[0].output_name,
-            input_space,
-            formulation_settings_model=formulation_settings_model,
-            **formulation_settings,
+        doe_scenario = EvaluationScenario(
+            disciplines, input_space, formulation_settings=formulation_settings
         )
-        function_names = [metric_settings_models[0].output_name]
-        for metric_settings_model in metric_settings_models:
-            for name in (
-                metric_settings_model.output_name,
-                metric_settings_model.mesh_name,
-            ):
-                if name and name not in function_names:
-                    doe_scenario.add_observable(name)
-                    function_names.append(name)
-
-        doe_scenario.set_algorithm(algo_name=CustomDOE.__name__)
-
+        self.__add_observables(doe_scenario, metric_settings_models)
         self.__names_to_metrics = {}
         self.__metrics = []
         self.objective_name, output_names = self._add_metric(metric_settings_models)
-        super().__init__(doe_scenario, parameter_names, output_names, name="Calibrator")
+        super().__init__(
+            doe_scenario,
+            parameter_names,
+            output_names,
+            name="Calibrator",
+            scenario_log_level=logging.WARNING,
+        )
         self.__update_output_grammar()
         self.__reference_data = {}
+        self.__has_new_metrics = False
 
     @staticmethod
     def __to_iterable(obj: Any, cls: type) -> Iterable[Any]:
@@ -147,8 +126,26 @@ class Calibrator(MDOScenarioAdapter):
             return [obj]
         return obj
 
-    def _reset_optimization_problem(self) -> None:
-        self.scenario.formulation.optimization_problem.reset()
+    @staticmethod
+    def __add_observables(
+        scenario: EvaluationScenario,
+        metric_settings_models: Iterable[CalibrationMetricSettings],
+    ) -> None:
+        """Add the outputs and meshes of the metrics as observables of a scenario.
+
+        Args:
+            scenario: The scenario.
+            metric_settings_models: The calibration settings.
+        """
+        function_names = scenario.formulation.problem.function_names
+        for metric_settings_model in metric_settings_models:
+            for name in (
+                metric_settings_model.output_name,
+                metric_settings_model.mesh_name,
+            ):
+                if name and name not in function_names:
+                    scenario.add_observable(name)
+                    function_names.append(name)
 
     def __update_output_grammar(self) -> None:
         """Redefine the output grammar from the names of the output metrics.
@@ -166,32 +163,49 @@ class Calibrator(MDOScenarioAdapter):
             reference_data: The reference data with which to compare the discipline.
         """
         self.__reference_data = reference_data
-        design_space = self.scenario.design_space
-        for name in tuple(design_space):
-            design_space.remove_variable(name)
-            design_space.add_variable(name, size=reference_data[name].shape[1])
+        input_space = self.scenario.input_space
+        input_names = tuple(input_space)
+        for name in input_names:
+            input_space.remove_variable(name)
+            input_space.add_variable(name, size=reference_data[name].shape[1])
 
         self.scenario.set_algorithm(
-            algo_name="CustomDOE",
-            samples=hstack([
-                reference_data[name]
-                for name in self.scenario.get_optim_variable_names()
-            ]),
+            CustomDOE_Settings(
+                samples=hstack([reference_data[name] for name in input_names])
+            )
         )
         for metric in self.__metrics:
             metric.set_reference_data(self.__reference_data)
 
+        self.__has_new_metrics = False
+
+        # The cached metric values were computed from the former reference data.
+        if self.cache is not None:
+            self.cache.clear()
+
     def _execute(self) -> None:
-        root_logger = logging.getLogger()
-        saved_level = root_logger.level
-        root_logger.setLevel(logging.WARNING)
+        """
+        Raises:
+            ValueError: When the reference data are not set.
+        """  # noqa: D205, D212
+        if not len(self.__reference_data):
+            msg = (
+                "The reference data are missing; "
+                "call set_reference_data() before executing the calibrator."
+            )
+            raise ValueError(msg)
+
+        if self.__has_new_metrics:
+            self.set_reference_data(self.__reference_data)
+
         super()._execute()
-        root_logger.setLevel(saved_level)
 
     def _post_run(self) -> None:
         model_dataset = self.scenario.to_dataset().to_dict_of_arrays(False)
-        for name, metric in self.__names_to_metrics.items():
-            self.io.data[name] = array([metric.func(model_dataset)])
+        self.io.update_output_data({
+            name: array([metric.func(model_dataset)])
+            for name, metric in self.__names_to_metrics.items()
+        })
 
     @property
     def maximize_objective_metric(self) -> bool:
@@ -294,22 +308,14 @@ class Calibrator(MDOScenarioAdapter):
             The name of the calibration metric applied to the outputs.
         """  # noqa: E501
         metric_settings_models = self.__to_metric_settings(metric_settings_models)
-        function_names = [
-            function_.name
-            for function_ in self.scenario.formulation.optimization_problem.functions
-            if function_ is not None
-        ]
-        for metric_settings_model in metric_settings_models:
-            for name in (
-                metric_settings_model.output_name,
-                metric_settings_model.mesh_name,
-            ):
-                if name and name not in function_names:
-                    self.scenario.add_observable(name)
-                    function_names.append(name)
-
+        self.__add_observables(self.scenario, metric_settings_models)
         return_values = self._add_metric(metric_settings_models)
         self.__update_output_grammar()
+        # The new metrics will receive the reference data at the next execution.
+        self.__has_new_metrics = True
+        if self.cache is not None:
+            self.cache.clear()
+
         return return_values
 
     @staticmethod

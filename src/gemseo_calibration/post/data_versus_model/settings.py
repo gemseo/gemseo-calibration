@@ -18,19 +18,16 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-from gemseo.post.base_post_settings import BasePostSettings
-from gemseo.utils.pydantic import update_field
+from gemseo.post.core.base_post_settings import BasePostSettings
+from gemseo.util.typing import StrKeyMapping
 from pydantic import Field
 
 
-class DataVersusModelSettings(BasePostSettings):  # noqa: D101
-    _TARGET_CLASS_NAME: ClassVar[str] = "DataVersusModel"
+class DataVersusModel_Settings(BasePostSettings):  # noqa: D101, N801
+    _inherited_field_defaults: ClassVar[StrKeyMapping] = {"fig_size": (6.4, 4.8)}
 
     output: str = Field(
         ...,
         description="The names of the output of interest.",
         min_length=1,
     )
-
-
-update_field(DataVersusModelSettings, "fig_size", default=(6.4, 4.8))
